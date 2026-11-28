@@ -116,7 +116,8 @@ export const GET = withGuard(
       const body: ChartsResp = {
         at,
         missing: !u,
-        top: [...(u?.items ?? [])].sort((a, b) => b.calls - a.calls).slice(0, TOP_N),
+        // 종류별 상위 TOP_N 씩(최대 종류 수 × TOP_N 행) — 화면이 체크한 종류만 모아 다시 상위 TOP_N 을 고른다
+        top: TOOL_KINDS.flatMap((k) => (u?.items ?? []).filter((i) => i.type === k).sort((a, b) => b.calls - a.calls).slice(0, TOP_N)),
         daily: u?.daily ?? [],
         hooks: u?.hooks ?? [],
         from: u?.from ?? null,

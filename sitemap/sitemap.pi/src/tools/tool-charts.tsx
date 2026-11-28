@@ -15,6 +15,7 @@ import { SVGRenderer } from 'echarts/renderers'
 import {
   KIND_COLOR,
   TOOL_KINDS,
+  TOP_N,
   type Daily,
   type HookUse,
   type ToolKind,
@@ -151,7 +152,11 @@ export function ToolCharts({
   const total = TOOL_KINDS.reduce((s, k) => s + installed[k], 0)
   // 일별 추이는 훅 제외(훅 실행 수가 수천 단위라 다른 계열을 눌러 버림 — 훅은 별도 그래프)
   const lineKinds = TOOL_KINDS.filter((k) => k !== 'hook')
-  const topRev = [...top].reverse() // 가로 막대는 아래에서 위로 그려져 1위를 맨 위에
+  // 사용 상위 — 체크한 종류만 모아 호출 수 상위 TOP_N(서버는 종류별 상위 TOP_N 씩 보냄)
+  const [picked, setPicked] = useState<ToolKind[]>([...TOOL_KINDS])
+  const togglePick = (k: ToolKind) => setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]))
+  const shown = top.filter((u) => picked.includes(u.type)).sort((a, b) => b.calls - a.calls).slice(0, TOP_N)
+  const topRev = [...shown].reverse() // 가로 막대는 아래에서 위로 그려져 1위를 맨 위에
 
   const donut = (narrow: boolean): Opt => ({
     ...base(narrow),
@@ -299,13 +304,24 @@ export function ToolCharts({
       <Panel title={titles.installed} empty={!total} emptyText={emptyText}>
         <EChart option={donut} label={titles.installed} height={280} />
       </Panel>
-      <Panel title={titles.top} empty={!top.length} emptyText={emptyText}>
-        <EChart
-          option={bars}
-          label={titles.top}
-          height={Math.max(200, top.length * 22 + 24)}
-        />
-      </Panel>
+      <section className="tool-panel">
+        <h2 className="tool-panel-title">{titles.top}</h2>
+        <fieldset className="mb-2 flex flex-wrap gap-x-3 gap-y-1 text-sm">
+          <legend className="sr-only">{titles.top}</legend>
+          {TOOL_KINDS.map((k) => (
+            <label key={k} className="inline-flex cursor-pointer items-center gap-1">
+              <input type="checkbox" checked={picked.includes(k)} onChange={() => togglePick(k)} />
+              <span aria-hidden className="inline-block size-2 rounded-full" style={{ background: KIND_COLOR[k] }} />
+              {kindLabel(k)}
+            </label>
+          ))}
+        </fieldset>
+        {shown.length ? (
+          <EChart option={bars} label={titles.top} height={Math.max(200, shown.length * 22 + 24)} />
+        ) : (
+          <p className="text-muted-foreground flex h-48 items-center justify-center text-sm">{emptyText}</p>
+        )}
+      </section>
       <Panel title={titles.daily} empty={!hasDaily} emptyText={emptyText}>
         <EChart option={line} label={titles.daily} height={280} />
       </Panel>
