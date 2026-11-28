@@ -473,6 +473,7 @@
     "chartDaily": "Daily usage (calls, hooks excluded)",
     "chartHooks": "Hook runs by event",
     "chartEmpty": "No data to show",
+    "chartNoUse": "No usage recorded: {kinds} (work-history does not log usage at this level)",
     "tabAll": "All",
     "search": "Search name",
     "colName": "Name",

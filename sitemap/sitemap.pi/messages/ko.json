@@ -473,6 +473,7 @@
     "chartDaily": "일별 사용 추이(호출, 훅 제외)",
     "chartHooks": "훅 이벤트별 실행",
     "chartEmpty": "표시할 데이터가 없습니다",
+    "chartNoUse": "사용 기록 없음 : {kinds} (work-history 에 이 종류 단위 사용 기록이 없음)",
     "tabAll": "전체",
     "search": "이름 검색",
     "colName": "이름",

@@ -117,7 +117,15 @@ export const GET = withGuard(
         at,
         missing: !u,
         // 종류별 상위 TOP_N 씩(최대 종류 수 × TOP_N 행) — 화면이 체크한 종류만 모아 다시 상위 TOP_N 을 고른다
-        top: TOOL_KINDS.flatMap((k) => (u?.items ?? []).filter((i) => i.type === k).sort((a, b) => b.calls - a.calls).slice(0, TOP_N)),
+        //  훅은 work-history 가 이벤트 단위로만 기록 → 이벤트별 실행 수를 훅 항목(이름 = 이벤트)으로 넣는다(설치 KPI·그래프와 종류 싱크)
+        top: TOOL_KINDS.flatMap((k) =>
+          (k === 'hook'
+            ? (u?.hooks ?? []).map((h) => ({ type: 'hook' as const, name: h.event, turns: h.turns, calls: h.runs, errors: 0, avg_ms: null }))
+            : (u?.items ?? []).filter((i) => i.type === k)
+          )
+            .sort((a, b) => b.calls - a.calls)
+            .slice(0, TOP_N),
+        ),
         daily: u?.daily ?? [],
         hooks: u?.hooks ?? [],
         from: u?.from ?? null,

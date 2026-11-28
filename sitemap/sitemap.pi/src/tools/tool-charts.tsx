@@ -111,7 +111,7 @@ export interface ToolChartsProps {
   daily: Daily[]
   hooks: HookUse[]
   kindLabel: (k: ToolKind) => string
-  titles: { installed: string; top: string; daily: string; hooks: string }
+  titles: { installed: string; top: string; daily: string; hooks: string; noUse: string }
   emptyText: string
 }
 
@@ -156,6 +156,8 @@ export function ToolCharts({
   const [picked, setPicked] = useState<ToolKind[]>([...TOOL_KINDS])
   const togglePick = (k: ToolKind) => setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]))
   const shown = top.filter((u) => picked.includes(u.type)).sort((a, b) => b.calls - a.calls).slice(0, TOP_N)
+  // 체크했지만 사용 기록이 0건인 종류(예 : 플러그인 — work-history 에 플러그인 단위 사용 기록 없음)
+  const noUse = picked.filter((k) => !top.some((u) => u.type === k))
   const topRev = [...shown].reverse() // 가로 막대는 아래에서 위로 그려져 1위를 맨 위에
 
   const donut = (narrow: boolean): Opt => ({
@@ -316,6 +318,9 @@ export function ToolCharts({
             </label>
           ))}
         </fieldset>
+        {noUse.length > 0 && (
+          <p className="text-muted-foreground mb-2 text-xs">{titles.noUse.replace('{kinds}', noUse.map(kindLabel).join(', '))}</p>
+        )}
         {shown.length ? (
           <EChart option={bars} label={titles.top} height={Math.max(200, shown.length * 22 + 24)} />
         ) : (

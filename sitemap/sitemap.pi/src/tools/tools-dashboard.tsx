@@ -287,6 +287,7 @@ function ChartsBlock({
           top: t('chartTop', { n: TOP_N }),
           daily: t('chartDaily'),
           hooks: t('chartHooks'),
+          noUse: t('chartNoUse', { kinds: '{kinds}' }),
         }}
         emptyText={t('chartEmpty')}
       />
