@@ -4,7 +4,7 @@
 //  대시보드가 next/dynamic(ssr:false)로만 불러온다. 좁은 화면(480px 미만)은 라벨·범례 글자를 줄인다
 import { useEffect, useRef, useState } from 'react'
 import * as echarts from 'echarts/core'
-import { LineChart } from 'echarts/charts'
+import { BarChart, LineChart } from 'echarts/charts'
 import {
   AriaComponent,
   GridComponent,
@@ -23,6 +23,7 @@ import {
 } from './types'
 
 echarts.use([
+  BarChart,
   LineChart,
   AriaComponent,
   GridComponent,
@@ -109,7 +110,7 @@ export interface ToolChartsProps {
   daily: Daily[]
   hooks: HookUse[]
   kindLabel: (k: ToolKind) => string
-  titles: { daily: string; ratio: string; top: string; hooks: string; noUse: string; usedOf: string; events: string }
+  titles: { daily: string; ratio: string; installedLbl: string; usedLbl: string; top: string; hooks: string; noUse: string; usedOf: string; events: string }
   emptyText: string
 }
 
@@ -183,8 +184,6 @@ export function ToolCharts({ installed, used, top, daily, hooks, kindLabel, titl
   // 체크했지만 사용 기록이 0건인 종류(예 : 플러그인 — work-history 에 플러그인 단위 사용 기록 없음)
   const noUse = picked.filter((k) => !top.some((u) => u.type === k))
   const hookMax = Math.max(0, ...hooks.map((h) => h.runs))
-  // 설치 대비 사용 비율(%) — 사용이 1건이라도 있으면 막대가 보이도록 최소 2%
-  const ratio = (k: ToolKind) => (installed[k] > 0 ? Math.max(used[k] > 0 ? 2 : 0, Math.round((used[k] / installed[k]) * 100)) : 0)
 
   const line = (narrow: boolean): Opt => ({
     ...base(narrow),
@@ -220,6 +219,34 @@ export function ToolCharts({ installed, used, top, daily, hooks, kindLabel, titl
     }),
   })
 
+  // 설치 대비 사용 — 가로 막대 2겹 : 뒤 = 설치(희미), 앞 = 사용(종류 색). 라벨 = '사용 / 설치'(훅은 실행 이벤트 수)
+  const ratioKinds = [...TOOL_KINDS].reverse()
+  const ratioBars = (narrow: boolean): Opt => ({
+    ...base(narrow),
+    tooltip: { ...base(narrow).tooltip, trigger: 'axis', axisPointer: { type: 'shadow' } },
+    grid: { left: 8, right: 72, top: 8, bottom: 8, containLabel: true },
+    xAxis: { type: 'value', axisLine, splitLine, axisLabel: { color: C.text, fontSize: narrow ? 10 : 11, fontFamily: 'monospace' } },
+    yAxis: { type: 'category', data: ratioKinds.map(kindLabel), axisLine, axisTick: { show: false }, axisLabel: { color: C.ink, fontSize: narrow ? 10 : 12 } },
+    series: [
+      { name: titles.installedLbl, type: 'bar', barWidth: 14, barGap: '-100%', z: 1, itemStyle: { color: '#262626', borderRadius: [0, 3, 3, 0] }, data: ratioKinds.map((k) => installed[k]) },
+      {
+        name: titles.usedLbl,
+        type: 'bar',
+        barWidth: 14,
+        z: 2,
+        data: ratioKinds.map((k) => ({ value: used[k], itemStyle: { color: KIND_COLOR[k], borderRadius: [0, 3, 3, 0] } })),
+        label: {
+          show: true,
+          position: 'right',
+          color: C.text,
+          fontSize: 11,
+          fontFamily: 'monospace',
+          formatter: (p: { dataIndex: number }) => { const k = ratioKinds[p.dataIndex]; return k === 'hook' ? titles.events + ' ' + n(used[k]) : n(used[k]) + ' / ' + n(installed[k]) },
+        },
+      },
+    ],
+  })
+
   return (
     <div className="flex flex-col gap-3">
       <Panel title={titles.daily}>
@@ -228,28 +255,7 @@ export function ToolCharts({ installed, used, top, daily, hooks, kindLabel, titl
 
       <div className="grid gap-3 lg:grid-cols-[2fr_3fr]">
         <Panel title={titles.ratio}>
-          <ul className="flex flex-col gap-4">
-            {TOOL_KINDS.map((k) => (
-              <li key={k} className="flex flex-col gap-2 text-sm">
-                <span className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2">
-                    <span aria-hidden className="tool-dot mr-0" style={{ background: KIND_COLOR[k] }} />
-                    {kindLabel(k)}
-                  </span>
-                  <span className="tool-bar-val">
-                    {k === 'hook'
-                      ? `${titles.events} ${n(used[k])}`
-                      : titles.usedOf.replace('{used}', n(used[k])).replace('{installed}', n(installed[k]))}
-                  </span>
-                </span>
-                {k !== 'hook' && (
-                  <span className="tool-bar-track" aria-hidden>
-                    <span className="tool-bar-fill tool-bar-lead" style={{ width: `${ratio(k)}%` }} />
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
+          <EChart option={ratioBars} label={titles.ratio} height={240} />
         </Panel>
 
         <Panel title={titles.top}>

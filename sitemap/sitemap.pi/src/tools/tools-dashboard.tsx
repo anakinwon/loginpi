@@ -283,6 +283,8 @@ function ChartsBlock({
         titles={{
           daily: t('chartDaily'),
           ratio: t('chartRatio'),
+          installedLbl: t('installed'),
+          usedLbl: t('used'),
           top: t('chartTop', { n: TOP_N }),
           hooks: t('chartHooks'),
           noUse: t('chartNoUse', { kinds: '{kinds}' }),
