@@ -1,10 +1,10 @@
 'use client'
 
-// PC 도구 현황 그래프 4종(종류별 설치 도넛·사용 상위 가로 막대·일별 사용 추이·훅 이벤트별 실행) — echarts/core 트리셰이킹·SVG 렌더러(dbms.pi echart.tsx 와 같은 방식)
+// PC 도구 현황 그래프 — 주 차트 일별 사용 추이(echarts 선) + 설치 대비 사용·사용 상위·훅 이벤트별 실행(막대 목록, unslop 2026-11-29) — echarts/core 트리셰이킹·SVG 렌더러(dbms.pi echart.tsx 와 같은 방식)
 //  대시보드가 next/dynamic(ssr:false)로만 불러온다. 좁은 화면(480px 미만)은 라벨·범례 글자를 줄인다
 import { useEffect, useRef, useState } from 'react'
 import * as echarts from 'echarts/core'
-import { BarChart, LineChart, PieChart } from 'echarts/charts'
+import { LineChart } from 'echarts/charts'
 import {
   AriaComponent,
   GridComponent,
@@ -23,9 +23,7 @@ import {
 } from './types'
 
 echarts.use([
-  BarChart,
   LineChart,
-  PieChart,
   AriaComponent,
   GridComponent,
   LegendComponent,
@@ -35,10 +33,9 @@ echarts.use([
 
 const NARROW_PX = 480
 const C = {
-  grid: '#222838',
+  grid: '#262626',
   text: '#a1a1a1',
   ink: '#e5e5e5',
-  hook: KIND_COLOR.hook,
 }
 type Opt = echarts.EChartsCoreOption
 
@@ -107,131 +104,87 @@ function EChart({
 
 export interface ToolChartsProps {
   installed: Record<ToolKind, number>
+  used: Record<ToolKind, number>
   top: UseItem[]
   daily: Daily[]
   hooks: HookUse[]
   kindLabel: (k: ToolKind) => string
-  titles: { installed: string; top: string; daily: string; hooks: string; noUse: string }
+  titles: { daily: string; ratio: string; top: string; hooks: string; noUse: string; usedOf: string; events: string }
   emptyText: string
 }
 
-function Panel({
-  title,
-  empty,
-  emptyText,
-  children,
-}: {
-  title: string
-  empty: boolean
-  emptyText: string
-  children: React.ReactNode
-}) {
+function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="tool-panel">
       <h2 className="tool-panel-title">{title}</h2>
-      {empty ? (
-        <p className="text-muted-foreground flex h-48 items-center justify-center text-sm">
-          {emptyText}
-        </p>
-      ) : (
-        children
-      )}
+      {children}
     </section>
   )
 }
 
-export function ToolCharts({
-  installed,
-  top,
-  daily,
-  hooks,
-  kindLabel,
-  titles,
-  emptyText,
-}: ToolChartsProps) {
-  const total = TOOL_KINDS.reduce((s, k) => s + installed[k], 0)
-  // 일별 추이는 훅 제외(훅 실행 수가 수천 단위라 다른 계열을 눌러 버림 — 훅은 별도 그래프)
+function Empty({ text }: { text: string }) {
+  return <p className="text-muted-foreground flex h-32 items-center justify-center text-sm">{text}</p>
+}
+
+// 막대 목록 1행 — 순위(mono) · 이름 · 얇은 막대(목록 최댓값 대비) · 값(mono). 색 점은 종류 표시용, 막대는 중성이고 1위만 강조
+function BarRow({
+  rank,
+  name,
+  value,
+  max,
+  color,
+  lead,
+  n,
+}: {
+  rank?: number
+  name: string
+  value: number
+  max: number
+  color?: string
+  lead?: boolean
+  n: (v: number) => string
+}) {
+  const pct = max > 0 ? Math.max(2, Math.round((value / max) * 100)) : 0
+  return (
+    <li className="tool-bar-row">
+      <span className="tool-bar-rank">{rank ?? ''}</span>
+      <span className="flex min-w-0 flex-col gap-1">
+        <span className="flex min-w-0 items-center gap-2">
+          {color && <span aria-hidden className="tool-dot mr-0" style={{ background: color }} />}
+          <span className="truncate">{name}</span>
+        </span>
+        <span className="tool-bar-track" aria-hidden>
+          <span className={lead ? 'tool-bar-fill tool-bar-lead' : 'tool-bar-fill'} style={{ width: `${pct}%` }} />
+        </span>
+      </span>
+      <span className="tool-bar-val">{n(value)}</span>
+    </li>
+  )
+}
+
+const NEUTRAL = ['#a3a3a3', '#737373', '#525252']
+
+export function ToolCharts({ installed, used, top, daily, hooks, kindLabel, titles, emptyText }: ToolChartsProps) {
+  const n = (v: number) => v.toLocaleString()
+  // 주 차트 — 일별 사용 추이(훅 제외 : 실행 수가 수천 단위라 다른 계열을 눌러 버림). 30일 호출 합이 가장 큰 종류 하나만 강조색, 나머지는 중성 단계
   const lineKinds = TOOL_KINDS.filter((k) => k !== 'hook')
+  const sums = Object.fromEntries(lineKinds.map((k) => [k, daily.reduce((s, d) => s + d[k], 0)])) as Record<ToolKind, number>
+  const leadKind = lineKinds.reduce((a, b) => (sums[b] > sums[a] ? b : a), lineKinds[0])
+  const hasDaily = lineKinds.some((k) => sums[k] > 0)
+  const others = lineKinds.filter((k) => k !== leadKind)
+
   // 사용 상위 — 체크한 종류만 모아 호출 수 상위 TOP_N(서버는 종류별 상위 TOP_N 씩 보냄)
   const [picked, setPicked] = useState<ToolKind[]>([...TOOL_KINDS])
   const togglePick = (k: ToolKind) => setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]))
-  const shown = top.filter((u) => picked.includes(u.type)).sort((a, b) => b.calls - a.calls).slice(0, TOP_N)
+  const shown = top
+    .filter((u) => picked.includes(u.type))
+    .sort((a, b) => b.calls - a.calls)
+    .slice(0, TOP_N)
   // 체크했지만 사용 기록이 0건인 종류(예 : 플러그인 — work-history 에 플러그인 단위 사용 기록 없음)
   const noUse = picked.filter((k) => !top.some((u) => u.type === k))
-  const topRev = [...shown].reverse() // 가로 막대는 아래에서 위로 그려져 1위를 맨 위에
-
-  const donut = (narrow: boolean): Opt => ({
-    ...base(narrow),
-    tooltip: { ...base(narrow).tooltip, trigger: 'item' },
-    legend: { ...legend(narrow), top: 'bottom' },
-    series: [
-      {
-        type: 'pie',
-        radius: narrow ? ['44%', '66%'] : ['48%', '70%'],
-        center: ['50%', '45%'],
-        avoidLabelOverlap: true,
-        itemStyle: { borderColor: '#070a12', borderWidth: 2 },
-        label: {
-          show: true,
-          position: 'center',
-          formatter: () => `{n|${total.toLocaleString()}}`,
-          rich: {
-            n: { fontSize: narrow ? 20 : 26, fontWeight: 700, color: C.ink },
-          },
-        },
-        labelLine: { show: false },
-        data: TOOL_KINDS.map((k) => ({
-          name: kindLabel(k),
-          value: installed[k],
-          itemStyle: { color: KIND_COLOR[k] },
-        })),
-      },
-    ],
-  })
-
-  const bars = (narrow: boolean): Opt => ({
-    ...base(narrow),
-    tooltip: {
-      ...base(narrow).tooltip,
-      trigger: 'axis',
-      axisPointer: { type: 'shadow' },
-    },
-    grid: { left: 8, right: 40, top: 8, bottom: 8, containLabel: true },
-    xAxis: {
-      type: 'value',
-      axisLine,
-      splitLine,
-      axisLabel: { color: C.text, fontSize: narrow ? 10 : 11 },
-    },
-    yAxis: {
-      type: 'category',
-      data: topRev.map((u) => u.name),
-      axisLine,
-      axisTick: { show: false },
-      axisLabel: {
-        color: C.ink,
-        fontSize: narrow ? 10 : 11,
-        width: narrow ? 90 : 160,
-        overflow: 'truncate',
-      },
-    },
-    series: [
-      {
-        type: 'bar',
-        barMaxWidth: 14,
-        data: topRev.map((u) => ({
-          value: u.calls,
-          itemStyle: { color: KIND_COLOR[u.type], borderRadius: [0, 3, 3, 0] },
-        })),
-        label: {
-          show: true,
-          position: 'right',
-          color: C.text,
-          fontSize: 10,
-        },
-      },
-    ],
-  })
+  const hookMax = Math.max(0, ...hooks.map((h) => h.runs))
+  // 설치 대비 사용 비율(%) — 사용이 1건이라도 있으면 막대가 보이도록 최소 2%
+  const ratio = (k: ToolKind) => (installed[k] > 0 ? Math.max(used[k] > 0 ? 2 : 0, Math.round((used[k] / installed[k]) * 100)) : 0)
 
   const line = (narrow: boolean): Opt => ({
     ...base(narrow),
@@ -242,96 +195,110 @@ export function ToolCharts({
       type: 'category',
       data: daily.map((d) => d.date.slice(5)),
       axisLine,
-      axisLabel: { color: C.text, hideOverlap: true, fontSize: narrow ? 10 : 11 },
+      axisLabel: { color: C.text, hideOverlap: true, fontSize: narrow ? 10 : 11, fontFamily: 'monospace' },
     },
     yAxis: {
       type: 'value',
       axisLine,
       splitLine,
-      axisLabel: { color: C.text, fontSize: narrow ? 10 : 11 },
+      axisLabel: { color: C.text, fontSize: narrow ? 10 : 11, fontFamily: 'monospace' },
     },
-    series: lineKinds.map((k) => ({
-      name: kindLabel(k),
-      type: 'line',
-      smooth: 0.3,
-      symbol: 'circle',
-      symbolSize: 4,
-      showSymbol: false,
-      lineStyle: { width: 2, color: KIND_COLOR[k] },
-      itemStyle: { color: KIND_COLOR[k] },
-      data: daily.map((d) => d[k]),
-    })),
+    series: lineKinds.map((k) => {
+      const color = k === leadKind ? KIND_COLOR[k] : NEUTRAL[others.indexOf(k) % NEUTRAL.length]
+      return {
+        name: kindLabel(k),
+        type: 'line',
+        smooth: 0.3,
+        symbol: 'circle',
+        symbolSize: 4,
+        showSymbol: false,
+        z: k === leadKind ? 3 : 2,
+        lineStyle: { width: k === leadKind ? 2 : 1.5, color },
+        itemStyle: { color },
+        data: daily.map((d) => d[k]),
+      }
+    }),
   })
 
-  const hookBars = (narrow: boolean): Opt => ({
-    ...base(narrow),
-    tooltip: {
-      ...base(narrow).tooltip,
-      trigger: 'axis',
-      axisPointer: { type: 'shadow' },
-    },
-    grid: { left: 8, right: 16, top: 16, bottom: 8, containLabel: true },
-    xAxis: {
-      type: 'category',
-      data: hooks.map((h) => h.event),
-      axisLine,
-      axisTick: { show: false },
-      axisLabel: {
-        color: C.ink,
-        fontSize: narrow ? 9 : 11,
-        interval: 0,
-        rotate: narrow ? 35 : 0,
-      },
-    },
-    yAxis: {
-      type: 'value',
-      axisLine,
-      splitLine,
-      axisLabel: { color: C.text, fontSize: narrow ? 10 : 11 },
-    },
-    series: [
-      {
-        type: 'bar',
-        barMaxWidth: 28,
-        itemStyle: { color: C.hook, borderRadius: [3, 3, 0, 0] },
-        label: { show: true, position: 'top', color: C.text, fontSize: 10 },
-        data: hooks.map((h) => h.runs),
-      },
-    ],
-  })
-
-  const hasDaily = daily.some((d) => lineKinds.some((k) => d[k] > 0))
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      <Panel title={titles.installed} empty={!total} emptyText={emptyText}>
-        <EChart option={donut} label={titles.installed} height={280} />
+    <div className="flex flex-col gap-3">
+      <Panel title={titles.daily}>
+        {hasDaily ? <EChart option={line} label={titles.daily} height={320} /> : <Empty text={emptyText} />}
       </Panel>
-      <section className="tool-panel">
-        <h2 className="tool-panel-title">{titles.top}</h2>
-        <fieldset className="mb-2 flex flex-wrap gap-x-3 gap-y-1 text-sm">
-          <legend className="sr-only">{titles.top}</legend>
-          {TOOL_KINDS.map((k) => (
-            <label key={k} className="inline-flex cursor-pointer items-center gap-1">
-              <input type="checkbox" checked={picked.includes(k)} onChange={() => togglePick(k)} />
-              <span aria-hidden className="inline-block size-2 rounded-full" style={{ background: KIND_COLOR[k] }} />
-              {kindLabel(k)}
-            </label>
-          ))}
-        </fieldset>
-        {noUse.length > 0 && (
-          <p className="text-muted-foreground mb-2 text-xs">{titles.noUse.replace('{kinds}', noUse.map(kindLabel).join(', '))}</p>
-        )}
-        {shown.length ? (
-          <EChart option={bars} label={titles.top} height={Math.max(200, shown.length * 22 + 24)} />
+
+      <div className="grid gap-3 lg:grid-cols-[2fr_3fr]">
+        <Panel title={titles.ratio}>
+          <ul className="flex flex-col gap-4">
+            {TOOL_KINDS.map((k) => (
+              <li key={k} className="flex flex-col gap-2 text-sm">
+                <span className="flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2">
+                    <span aria-hidden className="tool-dot mr-0" style={{ background: KIND_COLOR[k] }} />
+                    {kindLabel(k)}
+                  </span>
+                  <span className="tool-bar-val">
+                    {k === 'hook'
+                      ? `${titles.events} ${n(used[k])}`
+                      : titles.usedOf.replace('{used}', n(used[k])).replace('{installed}', n(installed[k]))}
+                  </span>
+                </span>
+                {k !== 'hook' && (
+                  <span className="tool-bar-track" aria-hidden>
+                    <span className="tool-bar-fill tool-bar-lead" style={{ width: `${ratio(k)}%` }} />
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Panel>
+
+        <Panel title={titles.top}>
+          <fieldset className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            <legend className="sr-only">{titles.top}</legend>
+            {TOOL_KINDS.map((k) => (
+              <label key={k} className="inline-flex cursor-pointer items-center gap-2">
+                <input type="checkbox" checked={picked.includes(k)} onChange={() => togglePick(k)} />
+                <span aria-hidden className="tool-dot mr-0" style={{ background: KIND_COLOR[k] }} />
+                {kindLabel(k)}
+              </label>
+            ))}
+          </fieldset>
+          {noUse.length > 0 && (
+            <p className="text-muted-foreground mb-2 text-xs">{titles.noUse.replace('{kinds}', noUse.map(kindLabel).join(', '))}</p>
+          )}
+          {shown.length ? (
+            <ol className="flex flex-col gap-1">
+              {shown.map((u, i) => (
+                <BarRow
+                  key={`${u.type}:${u.name}`}
+                  rank={i + 1}
+                  name={u.name}
+                  value={u.calls}
+                  max={shown[0].calls}
+                  color={KIND_COLOR[u.type]}
+                  lead={i === 0}
+                  n={n}
+                />
+              ))}
+            </ol>
+          ) : (
+            <Empty text={emptyText} />
+          )}
+        </Panel>
+      </div>
+
+      <Panel title={titles.hooks}>
+        {hooks.length ? (
+          <ul className="grid gap-x-8 gap-y-1 md:grid-cols-2">
+            {[...hooks]
+              .sort((a, b) => b.runs - a.runs)
+              .map((h) => (
+                <BarRow key={h.event} name={h.event} value={h.runs} max={hookMax} n={n} />
+              ))}
+          </ul>
         ) : (
-          <p className="text-muted-foreground flex h-48 items-center justify-center text-sm">{emptyText}</p>
+          <Empty text={emptyText} />
         )}
-      </section>
-      <Panel title={titles.daily} empty={!hasDaily} emptyText={emptyText}>
-        <EChart option={line} label={titles.daily} height={280} />
-      </Panel>
-      <Panel title={titles.hooks} empty={!hooks.length} emptyText={emptyText}>
-        <EChart option={hookBars} label={titles.hooks} height={280} />
       </Panel>
     </div>
   )

@@ -138,7 +138,7 @@ function Dashboard() {
           <Link href="/admin" className="text-muted-foreground text-xs hover:underline">
             ← {t('back')}
           </Link>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight">{t('title')}</h1>
+          <h1 className="mt-1 text-2xl font-medium">{t('title')}</h1>
           <p className="text-muted-foreground text-sm">{t('subtitle')}</p>
         </div>
         <button type="button" className="btn self-start sm:self-auto" onClick={() => void reload()}>
@@ -194,35 +194,30 @@ function Dashboard() {
 
           <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
             {TOOL_KINDS.map((k) => (
-              <article key={k} className="tool-kpi" style={{ borderTopColor: KIND_COLOR[k] }}>
-                <h2 className="tool-kpi-label">{t(`kind.${k}`)}</h2>
-                <p className="tool-kpi-value">{f.number(view.installed[k])}</p>
-                <p className="tool-kpi-sub">
-                  {t('installed')}
+              // 사용이 주인공 — 큰 숫자 = 30일 사용(훅은 실행 이벤트 수), 설치·활성은 희미한 보조 줄(마스터 지시 2026-11-29)
+              <article key={k} className={view.used[k] > 0 ? 'tool-kpi' : 'tool-kpi tool-kpi-idle'}>
+                <h2 className="tool-kpi-label">
+                  <span aria-hidden className="tool-dot mr-0" style={{ background: KIND_COLOR[k] }} />
+                  {t(`kind.${k}`)}
+                </h2>
+                <p className="tool-kpi-value">{f.number(view.used[k])}</p>
+                <p className="tool-kpi-sub">{k === 'hook' ? t('usedEvents') : t('used')}</p>
+                <p className="tool-kpi-faint">
+                  {t('installed')} {f.number(view.installed[k])} · {t('active')} {view.active?.[k] != null ? f.number(view.active[k]) : '–'}
                   {view.delta[k] !== 0 && (
-                    <span className={view.delta[k] > 0 ? 'text-emerald-400' : 'text-destructive'}>
+                    <span>
                       {' '}
-                      {view.delta[k] > 0 ? '+' : ''}
-                      {view.delta[k]} {spanLabel}
+                      ({view.delta[k] > 0 ? '+' : ''}
+                      {view.delta[k]} {spanLabel})
                     </span>
                   )}
                 </p>
-                <dl className="tool-kpi-grid">
-                  <div>
-                    <dt>{t('active')}</dt>
-                    <dd>{view.active?.[k] != null ? f.number(view.active[k]) : '–'}</dd>
-                  </div>
-                  <div>
-                    <dt>{k === 'hook' ? t('usedEvents') : t('used')}</dt>
-                    <dd>{f.number(view.used[k])}</dd>
-                  </div>
-                </dl>
               </article>
             ))}
           </section>
 
           <LazySection fallback={<div className="tool-panel h-72 animate-pulse" />}>
-            <ChartsBlock snap={snap} tick={tick} installed={view.installed} kindLabel={kindLabel} />
+            <ChartsBlock snap={snap} tick={tick} installed={view.installed} used={view.used} kindLabel={kindLabel} />
           </LazySection>
 
           <LazySection fallback={<div className="tool-panel h-96 animate-pulse" />}>
@@ -239,11 +234,13 @@ function ChartsBlock({
   snap,
   tick,
   installed,
+  used,
   kindLabel,
 }: {
   snap: SnapKey
   tick: number
   installed: Record<ToolKind, number>
+  used: Record<ToolKind, number>
   kindLabel: (k: ToolKind) => string
 }) {
   const t = useTranslations('tools')
@@ -278,16 +275,19 @@ function ChartsBlock({
       </p>
       <ToolCharts
         installed={installed}
+        used={used}
         top={data.top}
         daily={data.daily}
         hooks={data.hooks}
         kindLabel={kindLabel}
         titles={{
-          installed: t('chartInstalled'),
-          top: t('chartTop', { n: TOP_N }),
           daily: t('chartDaily'),
+          ratio: t('chartRatio'),
+          top: t('chartTop', { n: TOP_N }),
           hooks: t('chartHooks'),
           noUse: t('chartNoUse', { kinds: '{kinds}' }),
+          usedOf: t('usedOf', { used: '{used}', installed: '{installed}' }),
+          events: t('usedEvents'),
         }}
         emptyText={t('chartEmpty')}
       />

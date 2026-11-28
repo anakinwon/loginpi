@@ -1306,7 +1306,7 @@
     @apply rounded-xl border border-neutral-800 bg-neutral-950/60 p-4;
   }
   .tool-panel-title {
-    @apply mb-2 text-sm font-semibold text-neutral-200;
+    @apply mb-3 text-sm font-medium text-neutral-200;
   }
   .tool-status {
     @apply flex flex-col gap-3 rounded-xl border border-neutral-800 bg-neutral-950/60 px-4 py-3 md:flex-row md:items-center md:justify-between;
@@ -1324,13 +1324,13 @@
     @apply bg-red-500;
   }
   .tool-kpi {
-    @apply rounded-xl border border-t-2 border-neutral-800 bg-neutral-950/60 p-4;
+    @apply rounded-xl border border-neutral-800 bg-neutral-950/60 p-4;
   }
   .tool-kpi-label {
-    @apply text-xs font-medium tracking-wide text-neutral-400;
+    @apply flex items-center gap-2 text-sm text-neutral-400;
   }
   .tool-kpi-value {
-    @apply mt-1 text-3xl font-bold text-neutral-50 tabular-nums;
+    @apply mt-2 text-3xl font-medium text-neutral-50 tabular-nums;
   }
   .tool-kpi-sub {
     @apply text-xs text-neutral-500;
@@ -1343,6 +1343,32 @@
   }
   .tool-kpi-grid dd {
     @apply font-semibold text-neutral-200 tabular-nums;
+  }
+  /* 사용 우선(2026-11-29) — 설치·활성은 희미한 보조 줄, 사용 0 인 종류는 카드 전체를 낮춤 */
+  .tool-kpi-faint {
+    @apply mt-3 border-t border-neutral-800 pt-2 text-xs text-neutral-600 tabular-nums;
+  }
+  .tool-kpi-idle .tool-kpi-value {
+    @apply text-neutral-600;
+  }
+  /* 막대 목록(unslop) — 바탕 트랙 = 희미, 채움 = 중성, 1위·비율만 강조 */
+  .tool-bar-row {
+    @apply grid grid-cols-[1.5rem_1fr_auto] items-center gap-3 py-1 text-sm;
+  }
+  .tool-bar-rank {
+    @apply font-mono text-xs text-neutral-600 tabular-nums;
+  }
+  .tool-bar-val {
+    @apply font-mono text-xs text-neutral-400 tabular-nums;
+  }
+  .tool-bar-track {
+    @apply block h-1 w-full overflow-hidden rounded-full bg-neutral-800/60;
+  }
+  .tool-bar-fill {
+    @apply block h-full rounded-full bg-neutral-600;
+  }
+  .tool-bar-lead {
+    @apply bg-neutral-200;
   }
   .tool-tabs {
     @apply flex flex-wrap gap-1;
@@ -1366,10 +1392,10 @@
     @apply inline-flex items-center gap-1 font-medium;
   }
   .tool-badge-on {
-    @apply rounded px-1.5 py-0.5 text-xs text-emerald-300 ring-1 ring-emerald-800;
+    @apply text-xs text-neutral-200;
   }
   .tool-badge-off {
-    @apply rounded px-1.5 py-0.5 text-xs text-neutral-400 ring-1 ring-neutral-700;
+    @apply text-xs text-neutral-600;
   }
 }
 

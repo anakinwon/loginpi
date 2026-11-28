@@ -468,7 +468,6 @@
       "local": "Local",
       "none": "Not in install list"
     },
-    "chartInstalled": "Installed by type",
     "chartTop": "Top {n} by usage",
     "chartDaily": "Daily usage (calls, hooks excluded)",
     "chartHooks": "Hook runs by event",
@@ -493,6 +492,8 @@
     "deltaMinutes": "(vs {n}m ago)",
     "fetchFailed": "Fetch failed",
     "statusUnknown": "Status unknown (fetch failed)",
-    "detailMissing": "No detail record matches the latest measurement. It will appear after the next upload."
+    "detailMissing": "No detail record matches the latest measurement. It will appear after the next upload.",
+    "chartRatio": "Used vs installed",
+    "usedOf": "{used} used of {installed} installed"
   }
 }

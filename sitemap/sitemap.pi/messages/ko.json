@@ -468,7 +468,6 @@
       "local": "로컬",
       "none": "설치 목록 없음"
     },
-    "chartInstalled": "종류별 설치",
     "chartTop": "사용 상위 {n}",
     "chartDaily": "일별 사용 추이(호출, 훅 제외)",
     "chartHooks": "훅 이벤트별 실행",
@@ -493,6 +492,8 @@
     "deltaMinutes": "(최근 {n}분 대비)",
     "fetchFailed": "조회 실패",
     "statusUnknown": "상태 확인 불가(조회 실패)",
-    "detailMissing": "최신 측정과 같은 내용의 상세 기록이 없습니다. 다음 업로드 뒤 다시 표시됩니다."
+    "detailMissing": "최신 측정과 같은 내용의 상세 기록이 없습니다. 다음 업로드 뒤 다시 표시됩니다.",
+    "chartRatio": "설치 대비 사용",
+    "usedOf": "{used} 사용 / 설치 {installed}"
   }
 }
