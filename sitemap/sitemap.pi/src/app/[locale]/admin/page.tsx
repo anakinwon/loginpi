@@ -15,9 +15,15 @@ export default async function AdminPage({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">{t('title')}</h1>
-        <Link href="/admin/tools" className="btn">
-          {t('toolsLink')}
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/admin/tools" className="btn">
+            {t('toolsLink')}
+          </Link>
+          {/* 문구 상수 — '토큰'·USD 어휘를 공개 번들(next-intl)에 넣지 않음(src/usage/usage-dashboard.tsx 머리 주석) */}
+          <Link href="/admin/usage" className="btn">
+            사용량·비용
+          </Link>
+        </div>
       </div>
       <AdminPanel />
     </div>

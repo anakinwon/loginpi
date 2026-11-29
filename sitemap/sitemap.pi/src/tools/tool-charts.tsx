@@ -33,14 +33,14 @@ echarts.use([
 ])
 
 const NARROW_PX = 480
-const C = {
+export const C = {
   grid: '#262626',
   text: '#a1a1a1',
   ink: '#e5e5e5',
 }
 type Opt = echarts.EChartsCoreOption
 
-const base = (narrow: boolean) => ({
+export const base = (narrow: boolean) => ({
   backgroundColor: 'transparent',
   textStyle: { color: C.text, fontSize: narrow ? 10 : 12 },
   aria: { enabled: true, decal: { show: false } },
@@ -51,7 +51,7 @@ const base = (narrow: boolean) => ({
     confine: true,
   },
 })
-const legend = (narrow: boolean) => ({
+export const legend = (narrow: boolean) => ({
   type: 'scroll' as const,
   top: 0,
   icon: 'roundRect',
@@ -59,10 +59,11 @@ const legend = (narrow: boolean) => ({
   itemHeight: 8,
   textStyle: { color: C.text, fontSize: narrow ? 10 : 12 },
 })
-const axisLine = { lineStyle: { color: C.grid } }
-const splitLine = { lineStyle: { color: C.grid, type: 'dashed' as const } }
+export const axisLine = { lineStyle: { color: C.grid } }
+export const splitLine = { lineStyle: { color: C.grid, type: 'dashed' as const } }
 
-function EChart({
+// 토큰 사용량 그래프(src/usage/usage-chart.tsx)도 같은 래퍼·축 스타일을 쓴다
+export function EChart({
   option,
   label,
   height,

@@ -495,8 +495,8 @@ const PC_ARG = arg('--pc')?.trim()
 if (PC_ARG !== undefined && (!PC_ARG || PC_ARG.length > CFG.pcMax)) throw new Error(`--pc 는 1~${CFG.pcMax}자 (DB pc_nm VARCHAR(${CFG.pcMax}))`)
 const PC = PC_ARG || pcName(os.hostname(), os.userInfo().username)
 
-// 자격증명 — @pi/db resolveDbConfig 와 같은 tier → env 이름 매핑(값은 출력하지 않음)
-function sbEnv() {
+// 자격증명 — @pi/db resolveDbConfig 와 같은 tier → env 이름 매핑(값은 출력하지 않음). 토큰 사용량 업로더(src/usage/usage-push.mjs)도 쓴다
+export function sbEnv() {
   const f = arg('--env-file') ? path.resolve(arg('--env-file')) : path.join(APP, '.env.local')
   const txt = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : ''
   const get = (k) => process.env[k] || txt.match(new RegExp(`^${k}=(.*)$`, 'm'))?.[1]?.trim().replace(/^['"]|['"]$/g, '')
