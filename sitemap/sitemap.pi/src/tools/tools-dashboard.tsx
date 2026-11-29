@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useFormatter, useTranslations } from 'next-intl'
+import { viewerTz } from '@/lib/viewer-tz'
 import { piFetch } from '@pi/auth/client'
 import { LazySection } from '@/components/lazy-section'
 import { LoginGate } from '@/components/login-gate'
@@ -172,7 +173,7 @@ function Dashboard() {
               <div>
                 <dt>{t('lastMsrmt')}</dt>
                 <dd>
-                  {f.dateTime(new Date(latest.msrmt_dtm), { dateStyle: 'short', timeStyle: 'short' })}
+                  {f.dateTime(new Date(latest.msrmt_dtm), { dateStyle: 'short', timeStyle: 'short', timeZone: viewerTz() })}
                   <span className="text-muted-foreground"> · {f.relativeTime(new Date(latest.msrmt_dtm), new Date(now))}</span>
                 </dd>
               </div>

@@ -2,6 +2,7 @@
 // 관리자 운영 설정 탭 — sys_cfg 타이머 3종(시간) 조회·변경(/api/admin/cfg, piFetch). 키별 입력 + 저장, 마지막 변경 시각 표시
 import { useCallback, useEffect, useState } from 'react'
 import { useFormatter, useTranslations } from 'next-intl'
+import { viewerTz } from '@/lib/viewer-tz'
 import { piFetch } from '@pi/auth/client'
 import { readApi, useApiErrorText, type ApiErrorBody } from '@/lib/client-api'
 
@@ -119,7 +120,7 @@ export function CfgPanel() {
           <p className="text-muted-foreground text-xs">
             {t('current', { val: r.cfg_val })}
             {r.mod_dtm
-              ? ` · ${t('modAt', { time: fmt.dateTime(new Date(r.mod_dtm), { dateStyle: 'short', timeStyle: 'short' }) })}`
+              ? ` · ${t('modAt', { time: fmt.dateTime(new Date(r.mod_dtm), { dateStyle: 'short', timeStyle: 'short', timeZone: viewerTz() }) })}`
               : ''}
           </p>
         </div>

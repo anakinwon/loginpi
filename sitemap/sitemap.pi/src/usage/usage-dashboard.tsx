@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { piFetch } from '@pi/auth/client'
 import { LazySection } from '@/components/lazy-section'
+import { viewerTz } from '@/lib/viewer-tz'
 import { LoginGate } from '@/components/login-gate'
 import { Pagination } from '@/components/pagination'
 import { Link } from '@/i18n/navigation'
@@ -82,7 +83,7 @@ const nf = new Intl.NumberFormat('ko-KR')
 const compact = new Intl.NumberFormat('ko-KR', { notation: 'compact', maximumFractionDigits: 1 })
 const pct = new Intl.NumberFormat('ko-KR', { style: 'percent', maximumFractionDigits: 1 })
 const usd = (v: number) => `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-const dtf = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'short', timeStyle: 'short' })
+const fmtDtm = (iso: string) => new Intl.DateTimeFormat('ko-KR', { dateStyle: 'short', timeStyle: 'short', timeZone: viewerTz() }).format(new Date(iso))
 
 // 기간 표기 — 일 2026-11-28 · 주 2026-11-23 ~ 11-29 · 월 2026-11
 function prdText(prd: PrdCd, dt: string) {
@@ -196,7 +197,7 @@ function Dashboard() {
             <dl className="tool-status-meta">
               <div>
                 <dt>{L.lastMsrmt}</dt>
-                <dd className="tabular-nums">{dtf.format(new Date(data.at))}</dd>
+                <dd className="tabular-nums">{fmtDtm(data.at)}</dd>
               </div>
               <div>
                 <dt>{L.pc}</dt>

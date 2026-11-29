@@ -4,6 +4,7 @@
 // 상태 9종(siteSts)·사용기간·반려 사유 표시, 'pi' 접두 도메인은 PI_BRAND 반려 대상 경고(등록은 받음 — 관리자가 반려·정지)
 import { useCallback, useEffect, useState } from 'react'
 import { useFormatter, useTranslations } from 'next-intl'
+import { viewerTz } from '@/lib/viewer-tz'
 import { piFetch } from '@pi/auth/client'
 import { Link, useRouter } from '@/i18n/navigation'
 import { LoginGate } from './login-gate'
@@ -105,7 +106,7 @@ function MySitesInner() {
   const { fees, cfg } = useFeeData()
   const feeLabel = useFeeLabel()
   const when = (iso: string) =>
-    fmt.dateTime(new Date(iso), { dateStyle: 'short', timeStyle: 'short' })
+    fmt.dateTime(new Date(iso), { dateStyle: 'short', timeStyle: 'short', timeZone: viewerTz() })
 
   const load = useCallback(async () => {
     setError(null)

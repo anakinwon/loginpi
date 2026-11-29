@@ -5,6 +5,7 @@
 // 권한 판정은 서버(isAdmin) — 401/403 은 오류 문구로 표시
 import { useCallback, useEffect, useState } from 'react'
 import { useFormatter, useTranslations } from 'next-intl'
+import { viewerTz } from '@/lib/viewer-tz'
 import { piFetch } from '@pi/auth/client'
 import { EFCT_ICON } from './bubble-canvas'
 import { CfgPanel } from './cfg-panel'
@@ -196,7 +197,7 @@ function SiteQueue() {
   const [open, setOpen] = useState<string | null>(null)
 
   const short = (iso: string) =>
-    fmt.dateTime(new Date(iso), { dateStyle: 'short', timeStyle: 'short' })
+    fmt.dateTime(new Date(iso), { dateStyle: 'short', timeStyle: 'short', timeZone: viewerTz() })
 
   const act = async (id: string, body: object) => {
     const r = await patch(`/api/admin/sites/${id}`, body)
@@ -847,7 +848,7 @@ function ReportQueue() {
             {data?.items.map((r) => (
               <tr key={r.rpt_id}>
                 <td className="whitespace-nowrap">
-                  {fmt.dateTime(new Date(r.reg_dtm), { dateStyle: 'short' })}
+                  {fmt.dateTime(new Date(r.reg_dtm), { dateStyle: 'short', timeZone: viewerTz() })}
                 </td>
                 <td className="whitespace-nowrap">
                   <span className="font-mono">{r.site_mst?.site_dom_nm}</span>{' '}
