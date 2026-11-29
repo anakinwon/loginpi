@@ -58,6 +58,73 @@ const entries = (d) => {
   }
 }
 const clip = (s) => String(s ?? '').slice(0, CFG.nameMax)
+// 도구 설명(정의 파일 frontmatter description 첫 문장, 90자) — 키 = '종류:이름'. 사용 항목에만 붙인다(설치 상세 용량 유지)
+const DESCS = new Map()
+const DESC_MAX = 90
+function frontDesc(text) {
+  if (!text.startsWith('---')) return null
+  const endFm = text.indexOf('\n---', 3)
+  const fm = text.slice(3, endFm > 0 ? endFm : 2000)
+  const m = fm.match(/^description:[ \t]*(.*)$/m)
+  if (!m) return null
+  let v = m[1].trim()
+  // 여러 줄 블록(| · > · 빈 값) — 다음 들여쓴 줄들을 이어 붙임
+  if (!v || v === '|' || v === '>' || v === '>-' || v === '|-') {
+    const rest = fm.slice(fm.indexOf(m[0]) + m[0].length).split(/\r?\n/).slice(1)
+    const body = []
+    for (const l of rest) {
+      if (/^\s+\S/.test(l)) body.push(l.trim())
+      else if (body.length) break
+    }
+    v = body.join(' ')
+  }
+  v = v.replace(/^["']|["']$/g, '').replace(/\\n/g, ' ').replace(/\s+/g, ' ').trim()
+  const first = v.split(/(?<=[.!?。])\s/)[0]
+  return first ? (first.length > DESC_MAX ? first.slice(0, DESC_MAX - 1) + '…' : first) : null
+}
+const keepDesc = (type, name, file) => {
+  try { const d = frontDesc(fs.readFileSync(file, 'utf8').slice(0, 4000)); if (d) DESCS.set(`${type}:${name}`, d) } catch {}
+}
+// 정의 파일이 없는 도구의 고정 설명 — 내장 에이전트·훅 이벤트(Claude Code 공식 문서)·MCP 서버(각 서버 공식 소개 요지)
+const STATIC_DESC = {
+  'agent:general-purpose': '복잡한 질문 조사·코드 검색·여러 단계 작업을 맡는 범용 에이전트',
+  'agent:Explore': '여러 파일·폴더를 넓게 훑어 위치만 찾아 주는 읽기 전용 검색 에이전트',
+  'agent:Plan': '구현 계획을 설계하는 아키텍트 에이전트',
+  'agent:web-fetch': '웹 페이지·URL 을 읽어 요약해 주는 에이전트',
+  'agent:claude-code-guide': 'Claude Code·Agent SDK·Claude API 사용법을 공식 문서로 답하는 에이전트',
+  'agent:statusline-setup': 'Claude Code 상태줄 설정 에이전트',
+  'hook:PreToolUse': '도구 실행 직전에 실행 — 검사·차단',
+  'hook:PostToolUse': '도구 실행 직후에 실행 — 결과 검사·후처리',
+  'hook:PostToolUseFailure': '도구 실행이 실패한 뒤 실행',
+  'hook:UserPromptSubmit': '사용자 요청 제출 시 실행 — 문맥 주입·검사',
+  'hook:Stop': '응답이 끝날 때 실행',
+  'hook:SubagentStart': '서브에이전트 시작 시 실행',
+  'hook:SubagentStop': '서브에이전트 종료 시 실행',
+  'hook:SessionStart': '세션 시작 시 실행 — 문맥 주입',
+  'hook:SessionEnd': '세션 종료 시 실행',
+  'hook:Notification': 'Claude Code 알림 발생 시 실행',
+  'hook:PreCompact': '대화 압축 직전에 실행',
+  'mcp:exa': '웹 검색·페이지 읽기',
+  'mcp:context7': '라이브러리·프레임워크 최신 문서 조회',
+  'mcp:playwright': '브라우저 자동화·화면 캡처',
+  'mcp:vercel': 'Vercel 배포·로그·프로젝트 관리',
+  'mcp:github': 'GitHub 저장소·이슈·PR 작업',
+  'mcp:supabase': 'Supabase DB·마이그레이션·로그',
+  'mcp:sentry': 'Sentry 오류 조회',
+  'mcp:serena': '코드 심볼 탐색·편집',
+  'mcp:sequential-thinking': '단계별 사고 정리',
+  'mcp:gemini': 'Gemini 모델 질의',
+  'mcp:cloudinary': 'Cloudinary 이미지·미디어 관리',
+  'mcp:filesystem': '로컬 파일 읽기·쓰기',
+  'mcp:shadcn': 'shadcn/ui 컴포넌트 검색·추가',
+  'mcp:rea': '바이너리·웹 앱 역공학 분석',
+  'skill:dataviz': '차트·그래프·대시보드를 만들 때 쓰는 시각화 지침(내장 스킬)',
+  'agent:anakin_phase-verify': '폐지된 검증 단계 에이전트(2026-11-10 폐지, 정의 파일 없음)',
+  'agent:anakin_phase-graph': '폐지된 그래프 분석 에이전트(2026-11-12 폐지, 정의 파일 없음)',
+}
+// 플러그인 사용 기록은 짧은 이름(unslop), 설치 키는 name@marketplace — 짧은 이름이 하나뿐일 때만 대응
+const pluginByShort = (name) => { const ks = [...DESCS.keys()].filter((k) => k.startsWith(`plugin:${name}@`)); return ks.length === 1 ? DESCS.get(ks[0]) : undefined }
+const descOf = (type, name) => DESCS.get(`${type}:${name}`) ?? (type === 'plugin' ? pluginByShort(name) : undefined) ?? STATIC_DESC[`${type}:${name}`]
 const day = (s) => (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : null)
 const localDay = (ms) => new Date(ms).toLocaleDateString('sv-SE') // YYYY-MM-DD(로컬) — work-history r.date 와 같은 기준
 // 달력 날짜 문자열 ± n일 — UTC 자정 기준 계산이라 일광절약시간 전환과 무관(c4 D-007)
@@ -167,7 +234,7 @@ function skillNames(root, depth = CFG.skillDepth) {
   for (const e of entries(root)) {
     if (e.name.startsWith('.') || !(e.isDirectory() || e.isSymbolicLink())) continue
     const d = path.join(root, e.name)
-    if (fs.existsSync(path.join(d, 'SKILL.md'))) out.push(e.name)
+    if (fs.existsSync(path.join(d, 'SKILL.md'))) out.push({ name: e.name, file: path.join(d, 'SKILL.md') })
     else if (depth > 1) out.push(...skillNames(d, depth - 1))
   }
   return out
@@ -182,7 +249,7 @@ function agentNames(root, recursive) {
     else if (e.isFile() && e.name.endsWith('.md')) {
       const head = fs.readFileSync(f, 'utf8').slice(0, 2000)
       const m = head.startsWith('---') && head.match(/^name:\s*["']?([^"'\r\n]+)/m)
-      if (m) out.push(m[1].trim())
+      if (m) out.push({ name: m[1].trim(), file: f })
     }
   }
   return out
@@ -205,11 +272,11 @@ export function collectInstalled() {
     const k = `${src}:${plugin ?? ''}:${name}`
     if (!seen.has(k)) (seen.add(k), add({ type: 'skill', name: clip(name), src, plugin, on }))
   }
-  for (const n of skillNames(path.join(claude, 'skills'))) skill(n, 'user')
-  for (const r of ['.claude/skills', '.agents/skills']) for (const n of skillNames(path.join(REPO, r))) skill(n, 'project')
+  for (const s of skillNames(path.join(claude, 'skills'))) (skill(s.name, 'user'), keepDesc('skill', s.name, s.file))
+  for (const r of ['.claude/skills', '.agents/skills']) for (const s of skillNames(path.join(REPO, r))) (skill(s.name, 'project'), keepDesc('skill', s.name, s.file))
   // 에이전트
-  for (const n of agentNames(path.join(claude, 'agents'), true)) add({ type: 'agent', name: clip(n), src: 'user', plugin: null, on: true })
-  for (const n of agentNames(path.join(REPO, '.claude', 'agents'), true)) add({ type: 'agent', name: clip(n), src: 'project', plugin: null, on: true })
+  for (const a of agentNames(path.join(claude, 'agents'), true)) (add({ type: 'agent', name: clip(a.name), src: 'user', plugin: null, on: true }), keepDesc('agent', a.name, a.file))
+  for (const a of agentNames(path.join(REPO, '.claude', 'agents'), true)) (add({ type: 'agent', name: clip(a.name), src: 'project', plugin: null, on: true }), keepDesc('agent', a.name, a.file))
   // 훅 — 사용자·프로젝트·로컬 settings
   for (const h of hookEntries(userSet, 'user')) add({ ...h, on: true })
   for (const h of hookEntries(projSet, 'project')) add({ ...h, on: true })
@@ -230,11 +297,19 @@ export function collectInstalled() {
     // 다른 저장소 전용 설치(유효 레코드 없음)는 목록에만 두고 꺼짐·구성요소 미수집
     const on = !!valid && enabled[key] === true
     add({ type: 'plugin', name: clip(key), src: clip(r.scope ?? 'user'), plugin: null, on, ver: clip(r.version ?? '').slice(0, 40) || null, inst: day(r.installedAt), upd: day(r.lastUpdated) })
+    // 플러그인 설명 = plugin.json description(첫 문장, 90자)
+    if (typeof r.installPath === 'string') {
+      const pj = readJson(path.join(r.installPath, '.claude-plugin', 'plugin.json'))
+      if (typeof pj?.description === 'string') {
+        const d = frontDesc(`---\ndescription: ${pj.description.replace(/\r?\n/g, ' ')}\n---`)
+        if (d) DESCS.set(`plugin:${key}`, d)
+      }
+    }
     const dir = valid && typeof r.installPath === 'string' && fs.existsSync(r.installPath) ? r.installPath : null
     if (!dir) continue
     // 소속 = 플러그인 전체 키(name@marketplace) — 이름은 사용 기록과 같은 '짧은이름:항목' 형식
-    for (const n of skillNames(path.join(dir, 'skills'))) skill(`${short}:${n}`, 'plugin', key, on)
-    for (const n of agentNames(path.join(dir, 'agents'), false)) add({ type: 'agent', name: clip(`${short}:${n}`), src: 'plugin', plugin: key, on })
+    for (const s of skillNames(path.join(dir, 'skills'))) (skill(`${short}:${s.name}`, 'plugin', key, on), keepDesc('skill', `${short}:${s.name}`, s.file))
+    for (const a of agentNames(path.join(dir, 'agents'), false)) (add({ type: 'agent', name: clip(`${short}:${a.name}`), src: 'plugin', plugin: key, on }), keepDesc('agent', `${short}:${a.name}`, a.file))
     for (const h of hookEntries(readJson(path.join(dir, 'hooks', 'hooks.json')), 'plugin', key)) add({ ...h, on })
     const pm = readJson(path.join(dir, '.mcp.json'))
     for (const m of mcpEntries(pm?.mcpServers ?? pm, 'plugin', key)) add({ ...m, on })
@@ -288,7 +363,12 @@ export function buildRow({ installed, usage, pc, every, at }) {
     use_call_cnt: usage.items.reduce((s, i) => s + i.calls, 0),
     // meta.active = 종류별 활성 건수(꺼진 플러그인 소속 제외) — 화면 KPI 가 큰 items 를 받지 않고 쓰게 미리 계산
     instl_dtl_val: { meta: { every_sec: every, usage_days: CFG.usageDays, active: Object.fromEntries(TYPES.map((t) => [t, cnt(t, (i) => i.on !== false)])) }, items: installed },
-    use_dtl_val: usage,
+    // 사용 항목에 설명 결합(설치 수집 때 모은 DESCS) — 정의 파일이 없는 내장 에이전트·MCP 는 desc 없음
+    use_dtl_val: {
+      ...usage,
+      items: usage.items.map((i) => { const d = descOf(i.type, i.name); return d ? { ...i, desc: d } : i }),
+      hooks: usage.hooks.map((h) => { const d = descOf('hook', h.event); return d ? { ...h, desc: d } : h }),
+    },
   }
 }
 

@@ -1353,13 +1353,17 @@
   }
   /* 막대 목록(unslop) — 바탕 트랙 = 희미, 채움 = 중성, 1위·비율만 강조 */
   .tool-bar-row {
-    @apply grid grid-cols-[1.5rem_1fr_auto] items-center gap-3 py-1 text-sm;
+    @apply grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-1 text-sm lg:grid-cols-[1.5rem_minmax(0,1fr)_auto_minmax(0,1.2fr)];
   }
   .tool-bar-rank {
     @apply font-mono text-xs text-neutral-600 tabular-nums;
   }
   .tool-bar-val {
     @apply font-mono text-xs text-neutral-400 tabular-nums;
+  }
+  /* 도구 역할 한 줄 — 넓은 화면은 막대 오른쪽 칸, 좁은 화면은 행 아래 줄 */
+  .tool-bar-desc {
+    @apply col-span-3 col-start-2 truncate text-xs text-neutral-500 lg:col-span-1 lg:col-start-auto;
   }
   .tool-bar-track {
     @apply block h-1 w-full overflow-hidden rounded-full bg-neutral-800/60;

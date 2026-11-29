@@ -39,11 +39,13 @@ export interface UseItem {
   calls: number
   errors: number
   avg_ms: number | null
+  desc?: string // 도구 역할 한 줄(정의 파일 description 첫 문장 또는 고정 설명)
 }
 export interface HookUse {
   event: string
   turns: number
   runs: number
+  desc?: string
 }
 export type Daily = { date: string; turns: number } & Record<ToolKind, number>
 

@@ -120,7 +120,7 @@ export const GET = withGuard(
         //  훅은 work-history 가 이벤트 단위로만 기록 → 이벤트별 실행 수를 훅 항목(이름 = 이벤트)으로 넣는다(설치 KPI·그래프와 종류 싱크)
         top: TOOL_KINDS.flatMap((k) =>
           (k === 'hook'
-            ? (u?.hooks ?? []).map((h) => ({ type: 'hook' as const, name: h.event, turns: h.turns, calls: h.runs, errors: 0, avg_ms: null }))
+            ? (u?.hooks ?? []).map((h) => ({ type: 'hook' as const, name: h.event, turns: h.turns, calls: h.runs, errors: 0, avg_ms: null, desc: h.desc }))
             : (u?.items ?? []).filter((i) => i.type === k)
           )
             .sort((a, b) => b.calls - a.calls)

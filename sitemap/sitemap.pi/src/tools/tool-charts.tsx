@@ -135,6 +135,7 @@ function BarRow({
   max,
   color,
   lead,
+  desc,
   n,
 }: {
   rank?: number
@@ -143,6 +144,7 @@ function BarRow({
   max: number
   color?: string
   lead?: boolean
+  desc?: string
   n: (v: number) => string
 }) {
   const pct = max > 0 ? Math.max(2, Math.round((value / max) * 100)) : 0
@@ -159,6 +161,9 @@ function BarRow({
         </span>
       </span>
       <span className="tool-bar-val">{n(value)}</span>
+      <span className="tool-bar-desc" title={desc}>
+        {desc ?? '–'}
+      </span>
     </li>
   )
 }
@@ -283,6 +288,7 @@ export function ToolCharts({ installed, used, top, daily, hooks, kindLabel, titl
                   max={shown[0].calls}
                   color={KIND_COLOR[u.type]}
                   lead={i === 0}
+                  desc={u.desc}
                   n={n}
                 />
               ))}
@@ -299,7 +305,7 @@ export function ToolCharts({ installed, used, top, daily, hooks, kindLabel, titl
             {[...hooks]
               .sort((a, b) => b.runs - a.runs)
               .map((h) => (
-                <BarRow key={h.event} name={h.event} value={h.runs} max={hookMax} n={n} />
+                <BarRow key={h.event} name={h.event} value={h.runs} max={hookMax} desc={h.desc} n={n} />
               ))}
           </ul>
         ) : (
