@@ -488,12 +488,12 @@
     "off": "Off",
     "emptyRows": "Nothing here.",
     "hookUsageNote": "Hook usage is recorded per event only, so individual hook rows show no usage. See the \"Hook runs by event\" chart. Usage figures come from the work history in the usage period.",
-    "deltaHours": "(vs {n}h ago)",
-    "deltaMinutes": "(vs {n}m ago)",
     "fetchFailed": "Fetch failed",
     "statusUnknown": "Status unknown (fetch failed)",
     "detailMissing": "No detail record matches the latest measurement. It will appear after the next upload.",
     "chartRatio": "Used vs installed",
-    "usedOf": "{used} used of {installed} installed"
+    "usedOf": "{used} used of {installed} installed",
+    "pieUsed": "Usage by type (30 days)",
+    "pieInstalled": "Installed by type"
   }
 }

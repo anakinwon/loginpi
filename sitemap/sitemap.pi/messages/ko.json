@@ -488,12 +488,12 @@
     "off": "꺼짐",
     "emptyRows": "대상이 없습니다.",
     "hookUsageNote": "훅 사용은 이벤트 단위로만 기록되어 개별 훅 행에는 표시하지 않습니다 — 위 「훅 이벤트별 실행」 그래프를 보세요. 사용 수치는 집계 기간 작업 이력(work-history) 기준입니다.",
-    "deltaHours": "(최근 {n}시간 대비)",
-    "deltaMinutes": "(최근 {n}분 대비)",
     "fetchFailed": "조회 실패",
     "statusUnknown": "상태 확인 불가(조회 실패)",
     "detailMissing": "최신 측정과 같은 내용의 상세 기록이 없습니다. 다음 업로드 뒤 다시 표시됩니다.",
     "chartRatio": "설치 대비 사용",
-    "usedOf": "{used} 사용 / 설치 {installed}"
+    "usedOf": "{used} 사용 / 설치 {installed}",
+    "pieUsed": "종류별 사용(30일)",
+    "pieInstalled": "종류별 설치"
   }
 }

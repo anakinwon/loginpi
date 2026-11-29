@@ -11,6 +11,7 @@ import { LazySection } from '@/components/lazy-section'
 import { LoginGate } from '@/components/login-gate'
 import { Link } from '@/i18n/navigation'
 import { readApi, useApiErrorText, type ApiErrorBody } from '@/lib/client-api'
+import { Pie3D } from './pie-3d'
 import { ToolsTable } from './tools-table'
 import { useSection } from './use-section'
 import {
@@ -125,12 +126,6 @@ function Dashboard() {
   const kindLabel = useCallback((k: ToolKind) => t(`kind.${k}`), [t])
   const ageMs = latest ? now - Date.parse(latest.msrmt_dtm) : null
   const stale = view != null && !(ageMs != null && ageMs <= view.every * 1000 * STALE_FACTOR)
-  const spanLabel = view
-    ? view.spanMin >= 60
-      ? t('deltaHours', { n: Math.round(view.spanMin / 60) })
-      : t('deltaMinutes', { n: view.spanMin })
-    : ''
-
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -192,28 +187,24 @@ function Dashboard() {
             </dl>
           </section>
 
-          <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-            {TOOL_KINDS.map((k) => (
-              // 사용이 주인공 — 큰 숫자 = 30일 사용(훅은 실행 이벤트 수), 설치·활성은 희미한 보조 줄(마스터 지시 2026-11-29)
-              <article key={k} className={view.used[k] > 0 ? 'tool-kpi' : 'tool-kpi tool-kpi-idle'}>
-                <h2 className="tool-kpi-label">
-                  <span aria-hidden className="tool-dot mr-0" style={{ background: KIND_COLOR[k] }} />
-                  {t(`kind.${k}`)}
-                </h2>
-                <p className="tool-kpi-value">{f.number(view.used[k])}</p>
-                <p className="tool-kpi-sub">{k === 'hook' ? t('usedEvents') : t('used')}</p>
-                <p className="tool-kpi-faint">
-                  {t('installed')} {f.number(view.installed[k])} · {t('active')} {view.active?.[k] != null ? f.number(view.active[k]) : '–'}
-                  {view.delta[k] !== 0 && (
-                    <span>
-                      {' '}
-                      ({view.delta[k] > 0 ? '+' : ''}
-                      {view.delta[k]} {spanLabel})
-                    </span>
-                  )}
-                </p>
-              </article>
-            ))}
+          {/* 종류별 현황 3D 파이 2개 — 왼쪽 크게 = 30일 사용(주인공, 훅은 단위가 달라 제외·아래 한 줄), 오른쪽 작고 희미 = 설치(마스터 지시 2026-11-29) */}
+          <section className="tool-panel grid items-start gap-6 md:grid-cols-[3fr_2fr]">
+            <div className="flex flex-col items-center gap-2">
+              <Pie3D
+                size={280}
+                title={t('pieUsed')}
+                slices={TOOL_KINDS.filter((k) => k !== 'hook').map((k) => ({ key: k, label: kindLabel(k), value: view.used[k], color: KIND_COLOR[k] }))}
+              />
+              <p className="text-muted-foreground text-xs">
+                {t('kind.hook')} · {t('usedEvents')} {f.number(view.used.hook)}
+              </p>
+            </div>
+            <Pie3D
+              faint
+              size={200}
+              title={t('pieInstalled')}
+              slices={TOOL_KINDS.map((k) => ({ key: k, label: kindLabel(k), value: view.installed[k], color: KIND_COLOR[k] }))}
+            />
           </section>
 
           <LazySection fallback={<div className="tool-panel h-72 animate-pulse" />}>

@@ -1370,6 +1370,9 @@
   .tool-bar-lead {
     @apply bg-neutral-200;
   }
+  .tool-pie-row {
+    @apply flex items-center justify-between gap-3 text-sm;
+  }
   .tool-tabs {
     @apply flex flex-wrap gap-1;
   }
