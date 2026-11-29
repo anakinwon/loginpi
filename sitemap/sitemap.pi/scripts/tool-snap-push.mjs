@@ -122,9 +122,23 @@ const STATIC_DESC = {
   'agent:anakin_phase-verify': '폐지된 검증 단계 에이전트(2026-11-10 폐지, 정의 파일 없음)',
   'agent:anakin_phase-graph': '폐지된 그래프 분석 에이전트(2026-11-12 폐지, 정의 파일 없음)',
 }
+// 한글 설명(마스터 지시 2026-11-29 "간략 설명을 모두 한글로") — 정의 파일 원문 description 을 옮긴 것, 있으면 원문보다 먼저. 새 도구는 원문(영어)으로 보이므로 여기에 추가
+const KO_DESC = {
+  'agent:anakin_phase-build': '턴 안 산출 단계 — 브리프대로 앱 코드·SQL·문서·도구·설정을 만들고 고친 뒤 타입 검사·단위 시험까지',
+  'agent:teamanakin-admin': '고위험 턴(인증·결제·라우트·SQL·env·배포)의 마지막 단계 — 결과를 검토해 승인·조건부·반려 판정',
+  'agent:anakin_phase-collect': '턴 안 수집 단계 — 결정·작성 전에 파일·작업 이력·통계를 대량으로 읽고 검색·집계(읽기 전용)',
+  'agent:anakin_phase-commit': '턴 안 Git 단계 — 끝난 변경을 저장소 규칙대로 스테이징·커밋(push 는 마스터)',
+  'agent:anakin_phase-review': '(선택) 문서·i18n·UI 문구 같은 사용자 대상 글을 요청·작성 규칙에 비춰 따로 검수(읽기 전용)',
+  'agent:da-governance-expert': '한국데이터산업진흥원 표준 기반 데이터 아키텍처 자문 — 표준 점검·모델링·품질 진단·이행 계획',
+  'agent:anakin_phase-decide': '턴 안 결론 단계 — 수집한 자료로 결론·판단·권고·설계 결정 초안 작성(읽기 전용)',
+  'agent:caveman:cavecrew-reviewer': 'Diff·브랜치·파일 리뷰어 — 발견 사항을 심각도와 함께 한 줄씩 보고',
+  'plugin:unslop': 'AI 티 나는 UI 를 그 제품만의 성격을 가진 디자인된 화면으로 바꿈',
+  'skill:unslop:unslop': 'AI 티 나는 UI 를 그 제품만의 성격을 가진 디자인된 화면으로 바꿈',
+  'skill:task-observer': '작업 수행을 관찰해 스킬 개선 기회(교정·판단·마찰)를 포착·기록',
+}
 // 플러그인 사용 기록은 짧은 이름(unslop), 설치 키는 name@marketplace — 짧은 이름이 하나뿐일 때만 대응
 const pluginByShort = (name) => { const ks = [...DESCS.keys()].filter((k) => k.startsWith(`plugin:${name}@`)); return ks.length === 1 ? DESCS.get(ks[0]) : undefined }
-const descOf = (type, name) => DESCS.get(`${type}:${name}`) ?? (type === 'plugin' ? pluginByShort(name) : undefined) ?? STATIC_DESC[`${type}:${name}`]
+const descOf = (type, name) => KO_DESC[`${type}:${name}`] ?? DESCS.get(`${type}:${name}`) ?? (type === 'plugin' ? pluginByShort(name) : undefined) ?? STATIC_DESC[`${type}:${name}`]
 const day = (s) => (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : null)
 const localDay = (ms) => new Date(ms).toLocaleDateString('sv-SE') // YYYY-MM-DD(로컬) — work-history r.date 와 같은 기준
 // 달력 날짜 문자열 ± n일 — UTC 자정 기준 계산이라 일광절약시간 전환과 무관(c4 D-007)
