@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Claude Code 상태줄: 요금제 배지(★ Max 20x · 5h 37% ↻15:19 · 7d 13% ↻9/20 13:19) | 모델명 | 추론 effort(💪, /effort 변경 즉시 반영·미지원 모델은 생략) | 진행 중 서브에이전트 단계(▶ 단계 모델·effort, subagent-statusline.mjs 상태 파일, 10초 무갱신 시 생략) | 폴더 | git 브랜치 | 컨텍스트 사용률 진행률 바 | 잔여율(🧠) | 세션 누적 도구 사용(🧩, 훅 기록 기반 : 이름(s)=스킬 (m)=MCP (p)=플러그인 (a)=에이전트 (h)=훅, 사용 순 전체)
+# Claude Code 상태줄: 요금제 배지(★ Ultra · 5h 37% ↻15:19 · 7d 13% ↻9/20 13:19) | 모델명 | 추론 effort(💪, /effort 변경 즉시 반영·미지원 모델은 생략) | 진행 중 서브에이전트 단계(▶ 단계 모델·effort, subagent-statusline.mjs 상태 파일, 10초 무갱신 시 생략) | 폴더 | git 브랜치 | 컨텍스트 사용률 진행률 바 | 잔여율(🧠) | 세션 누적 도구 사용(🧩, 세션 기록 transcript_path 의 tool_use : 최초 사용 순·이름×횟수, Skill(스킬명)·서버:MCP도구)
 input=$(cat)
 
 # jq 사용 가능 여부에 따라 파싱 방식 분기 (jq 없으면 sed/grep 폴백)
@@ -17,13 +17,14 @@ fi
 
 [ -z "$model" ] && model="Unknown"
 
-# 요금제 배지 (★): ~/.claude.json의 organizationRateLimitTier(default_claude_max_20x → "Max 20x"), 없으면 organizationType(claude_max → "Max")
+# 요금제 배지 (★): ~/.claude.json의 planDisplayName(공식 표시명, 예 "Ultra"), 없으면 organizationRateLimitTier(default_claude_max_20x → "Max 20x"), 그것도 없으면 organizationType
 #   + 5시간·주간 사용률(rate_limits.five_hour/seven_day.used_percentage)과 리셋 시각(resets_at, epoch 초 → 로컬 시각).
 #   rate_limits는 API 키 로그인이면 null이므로 항목별로 있을 때만 붙인다. 55KB 파일이라 sed로만 읽는다(JSON 파싱 생략).
 cfg="$HOME/.claude.json"
 plan=""
 if [ -f "$cfg" ]; then
-  plan=$(sed -n 's/.*"organizationRateLimitTier"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$cfg" | head -1)
+  plan=$(sed -n 's/.*"planDisplayName"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$cfg" | head -1)
+  [ -z "$plan" ] && plan=$(sed -n 's/.*"organizationRateLimitTier"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$cfg" | head -1)
   [ -z "$plan" ] && plan=$(sed -n 's/.*"organizationType"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$cfg" | head -1)
   plan=${plan#default_}; plan=${plan#claude_}; plan=${plan//_/ }
   [ -n "$plan" ] && plan="$(printf %s "${plan:0:1}" | tr a-z A-Z)${plan:1}"
@@ -103,25 +104,29 @@ fi
 rem_int=${rem_pct%%.*}
 case "$rem_int" in ''|*[!0-9]*) rem_int=$(( 100 - pct_int )) ;; esac
 
-# 세션 누적 도구 사용 목록 ("🧩 a(s) → b(m) → c(a) → d(h) (n)", 최초 사용 순·중복 제거·전체 표시)
-# - 기록원 = 훅 ~/.claude/hooks/record-skill.py 가 남기는 %TEMP%/claude-statusline-skills/<session_id>.txt
-#   기록은 "s:이름" 접두어 형식, 표시는 "이름(s)" 접미어 : s=Skill m=MCP 서버 p=플러그인 제공 스킬·MCP a=서브에이전트 종류. h=훅 기록은 표시하지 않음(2026-09-22 지시, 기록은 유지). 세션 기록(jsonl)은 읽지 않는다.
-#   구형 기록(접두어 없음)은 s:, "mcp:서버"는 m:서버 로 보정해 표시한다.
-if command -v jq >/dev/null 2>&1; then
-  sid=$(printf '%s' "$input" | jq -r '.session_id // empty')
-else
-  sid=$(printf '%s' "$input" | sed -n 's/.*"session_id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
-fi
-sdir="$(cygpath -u "${TEMP:-/tmp}" 2>/dev/null || printf %s /tmp)/claude-statusline-skills"   # Windows TEMP 경로를 Git Bash 경로로
+# 세션 누적 도구 사용 목록 ("🧩 REPL×5 → Poll×4 → Bash×3 → Skill(task-observer)×1 (4)", 최초 사용 순·중복은 횟수로)
+# - 기록원 = 상태줄 입력의 transcript_path(세션 기록 jsonl)의 tool_use 레코드. REPL 안에서 부른 Bash·Read·Skill·MCP 도 각각 기록된다.
+#   (구 기록원 record-skill.py 훅은 이 PC 에 없어 늘 "-" 로 보였다 — 2026-12-04 교체)
+#   표시 : Skill 은 Skill(스킬명), mcp__서버__도구 는 서버:도구. 1~2MB 파일이라 grep 한 번이면 충분하다.
+tp=$(printf '%s' "$input" | sed -n 's/.*"transcript_path"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1 | sed 's#\\\\#/#g')
 skill_text="-"
-if [ -n "$sid" ] && [ -f "$sdir/$sid.txt" ]; then
-  skills=$(awk 'NF { if ($0 ~ /^mcp:/) $0 = "m:" substr($0, 5); else if ($0 !~ /^[smpah]:/) $0 = "s:" $0; if ($0 ~ /^h:/) next; if (!seen[$0]++) print substr($0, 3) "(" substr($0, 1, 1) ")" }' "$sdir/$sid.txt")
+if [ -n "$tp" ] && [ -f "$tp" ]; then
+  skills=$(grep -o '"type":"tool_use","id":"[^"]*","name":"[^"]*"\(,"input":{"skill":"[^"]*"\)\{0,1\}' "$tp" \
+    | sed 's/.*"name":"\([^"]*\)"\(,"input":{"skill":"\([^"]*\)"\)\{0,1\}$/\1(\3)/; s/()$//; s/^mcp__\(.*\)__/\1:/' \
+    | awk '{ if (!($0 in n)) o[++k] = $0; n[$0]++ } END { for (i = 1; i <= k; i++) print o[i] "×" n[o[i]] }')
   if [ -n "$skills" ]; then
     skill_n=$(printf '%s\n' "$skills" | wc -l | tr -d ' ')
     shown=$(printf '%s\n' "$skills" | paste -sd '|' - | sed 's/|/ → /g')
     skill_text="$shown ($skill_n)"
   fi
 fi
+# 단계 상태 파일 위치(아래 ▶ 단계 표시용)
+if command -v jq >/dev/null 2>&1; then
+  sid=$(printf '%s' "$input" | jq -r '.session_id // empty')
+else
+  sid=$(printf '%s' "$input" | sed -n 's/.*"session_id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -1)
+fi
+sdir="$(cygpath -u "${TEMP:-/tmp}" 2>/dev/null || printf %s /tmp)/claude-statusline-skills"   # Windows TEMP 경로를 Git Bash 경로로
 brain_c="\033[1;93m"   # bright yellow
 skill_c="\033[1;97m"   # bright white
 effort_c="\033[1;38;5;208m"  # bold orange
