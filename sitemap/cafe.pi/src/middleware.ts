@@ -86,5 +86,5 @@ function applySecurityHeaders(res: NextResponse) {
 
 export const config = {
   // API 라우트, Next.js 내부, 정적 파일 제외 (API 라우트는 api-guard.ts에서 보호)
-  matcher: ['/((?!api|_next|_vercel|.*\\..*).*)'],
+  matcher: ['/((?!api|_next|_vercel|kym|.*\\..*).*)'], // kym = locale 없는 정적 활동 페이지
 }
