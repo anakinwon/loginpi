@@ -17,11 +17,15 @@ export default function Challenge() {
   const [copied, setCopied] = useState(false)
 
   const toggle = (item: string) =>
-    setPicked((prev) => (prev.includes(item) ? prev.filter((p) => p !== item) : [...prev, item]))
+    setPicked((prev) =>
+      prev.includes(item) ? prev.filter((p) => p !== item) : [...prev, item],
+    )
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(picked.map((p, i) => `${i + 1}. ${p}`).join('\n'))
+      await navigator.clipboard.writeText(
+        picked.map((p, i) => `${i + 1}. ${p}`).join('\n'),
+      )
       setCopied(true)
     } catch {
       setCopied(false)

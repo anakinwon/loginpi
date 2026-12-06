@@ -3,8 +3,9 @@ import type { Metadata } from 'next'
 import '../globals.css'
 
 export const metadata: Metadata = {
-  title: '한반도 환경변화에 따른 계절별 스포츠 진화 과정 — 사회 탐구 로드맵',
-  description: '고등학교 1학년 통합사회 탐구 프로젝트 로드맵 · 활동지 · 탐구보고서 구성',
+  title: 'The Evolution of Seasonal Sports in Response to Environmental Change on the Korean Peninsula',
+  description:
+    '고등학교 1학년 통합사회 탐구 프로젝트 로드맵 · 활동지 · 탐구보고서 구성',
 }
 
 export default function KymLayout({ children }: { children: React.ReactNode }) {
